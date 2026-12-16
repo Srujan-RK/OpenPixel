@@ -628,7 +628,7 @@ namespace OpenPixel.UI
             }
             else if (_lyricsDrawer != null) _lyricsDrawer.Hide();
 
-            if (state.ChatDrawerVisible)
+            if (false && state.ChatDrawerVisible)
             {
                 _chatDrawer ??= new DrawerForm(state, 1);
                 _chatDrawer.Show();

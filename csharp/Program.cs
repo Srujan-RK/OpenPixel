@@ -187,7 +187,7 @@ namespace OpenPixel
         {
             MainThreadId = WindowsSystemHooks.CurrentOsThreadId();
             _forceOnboarding = forceOnboarding;
-            Text = $"OpenPixel {AutoUpdater.CurrentVersion}";
+            Text = $"NovaDock {AutoUpdater.CurrentVersion}";
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             TopMost = true;
@@ -593,7 +593,7 @@ namespace OpenPixel
             _trayMenu = trayMenu;
             foreach (string key in TrayMenuKeys)
             {
-                if (key == "Quit OpenPixel") trayMenu.Items.Add(new ToolStripSeparator());
+                if (key == "Quit NovaDock") trayMenu.Items.Add(new ToolStripSeparator());
                 AddTrayItem(trayMenu, key, TrayHandler(key));
             }
             // The menu is built once, so it must re-read its text when the language changes.
@@ -609,7 +609,7 @@ namespace OpenPixel
             _trayIcon = new NotifyIcon
             {
                 Icon = BrandLogo.TrayIcon() ?? SystemIcons.Application,
-                Text = $"OpenPixel {AutoUpdater.CurrentVersion} (Liquid Glass)",
+                Text = $"NovaDock {AutoUpdater.CurrentVersion} (Liquid Glass)",
                 ContextMenuStrip = trayMenu,
                 Visible = true
             };
@@ -627,14 +627,14 @@ namespace OpenPixel
         // never drift apart.
         private static readonly string[] TrayMenuKeys =
         {
-            "OpenPixel {0} Settings",
+            "NovaDock {0} Settings",
             "Quick Start (Alt+Space)",
             "Desktop Wallpaper Picker (Ctrl+Alt+W)",
             "Welcome setup",
-            "Star OpenPixel on GitHub",
+            "Star NovaDock on GitHub",
             "Pin Desktop Day Clock",
             "Toggle Live Video Wallpaper",
-            "Quit OpenPixel"
+            "Quit NovaDock"
         };
 
         private void AddTrayItem(ContextMenuStrip menu, string key, EventHandler onClick)
@@ -653,11 +653,11 @@ namespace OpenPixel
         {
             switch (key)
             {
-                case "OpenPixel {0} Settings": return (_, _) => _instance?.EnsureSettingsWindow().ToggleVisibility();
+                case "NovaDock {0} Settings": return (_, _) => _instance?.EnsureSettingsWindow().ToggleVisibility();
                 case "Quick Start (Alt+Space)": return (_, _) => _instance?.EnsureQuickStartWindow().TogglePalette();
                 case "Desktop Wallpaper Picker (Ctrl+Alt+W)": return (_, _) => _instance?._wallpaperPicker?.TogglePicker();
                 case "Welcome setup": return (_, _) => _instance?.EnsureOnboardingWindow().ShowFromStart();
-                case "Star OpenPixel on GitHub": return (_, _) => OpenGitHubPage();
+                case "Star NovaDock on GitHub": return (_, _) => OpenGitHubPage();
                 case "Pin Desktop Day Clock": return (_, _) => AuxiliaryWindows.ToggleDesktopWidget(GlobalAppState.Instance, WidgetType.DayClock);
                 case "Toggle Live Video Wallpaper":
                     return (_, _) =>
@@ -666,7 +666,7 @@ namespace OpenPixel
                         s.Settings.LiveVideoWallpaperEnabled = !s.Settings.LiveVideoWallpaperEnabled;
                         AuxiliaryWindows.UpdateLiveVideoWallpaper(s);
                     };
-                case "Quit OpenPixel": return (_, _) => _instance?.Close();
+                case "Quit NovaDock": return (_, _) => _instance?.Close();
                 default: return (_, _) => { };
             }
         }
@@ -677,7 +677,7 @@ namespace OpenPixel
             var menu = new ContextMenuStrip();
             foreach (string key in TrayMenuKeys)
             {
-                if (key == "Quit OpenPixel") menu.Items.Add(new ToolStripSeparator());
+                if (key == "Quit NovaDock") menu.Items.Add(new ToolStripSeparator());
                 menu.Items.Add(TrayText(key));
             }
             return menu;
@@ -764,6 +764,73 @@ namespace OpenPixel
 
         private static IslandMainForm _instance;
 
+        public static void InvokeOnUi(Action action)
+        {
+            if (action == null) return;
+            var inst = _instance;
+            if (inst == null || inst.IsDisposed) { action(); return; }
+            if (!inst.InvokeRequired) { action(); return; }
+            try { inst.BeginInvoke(new Action(() => { if (!inst.IsDisposed) action(); })); }
+            catch { }
+        }
+
+        public static void SetIslandOpen(bool open, PanelId? tab)
+        {
+            InvokeOnUi(() =>
+            {
+                var inst = _instance;
+                if (inst == null || inst.IsDisposed) return;
+                if (tab.HasValue)
+                {
+                    inst._state.ActivePanel = tab.Value;
+                    inst._state.ShownPanel = tab.Value;
+                }
+                if (open) inst.OpenIslandNow();
+                else inst.CollapseIslandNow();
+            });
+        }
+
+        public static void SetIslandHidden(bool hidden)
+        {
+            InvokeOnUi(() =>
+            {
+                var inst = _instance;
+                if (inst == null || inst.IsDisposed) return;
+                inst._state.IslandHidden = hidden;
+                if (hidden) inst.Hide();
+                else { inst.Show(); inst.RenderIslandNow(); }
+            });
+        }
+
+        public static void SetLockOpen(bool locked)
+        {
+            InvokeOnUi(() =>
+            {
+                var inst = _instance;
+                if (inst == null || inst.IsDisposed) return;
+                lock (inst._state.SyncRoot)
+                {
+                    inst._state.Settings.ScreenshotModeBypass = locked;
+                }
+                ConfigManager.Save(inst._state.Settings);
+                WindowsSystemHooks.ApplyCaptureAffinityToOwnedWindows(inst._state);
+                inst.RenderIslandNow();
+            });
+        }
+
+        public static void NotifySettingsChanged()
+        {
+            InvokeOnUi(() =>
+            {
+                var inst = _instance;
+                if (inst == null || inst.IsDisposed) return;
+                ConfigManager.Save(inst._state.Settings);
+                inst._onSettingsChanged?.Invoke();
+                inst.RenderIslandNow();
+            });
+        }
+
+
         private static bool TryParseHotkey(string spec, out uint mods, out uint vk)
         {
             mods = 0x4000; // MOD_NOREPEAT
@@ -823,9 +890,9 @@ namespace OpenPixel
                              !_state.IsFullscreenGameActive && !_state.ToastActive;
             WindowsSystemHooks.PushNotification(
                 _state,
-                "OpenPixel",
-                "Don't forget to star OpenPixel",
-                "Support OpenPixel on GitHub",
+                "NovaDock",
+                "Don't forget to star NovaDock",
+                "Support NovaDock on GitHub",
                 Color.FromArgb(255, 232, 192, 39),
                 Environment.ProcessId,
                 "https://github.com/JustNightt/OpenPixel",
@@ -3783,7 +3850,7 @@ int wantedInterval = needsHighHz
             s.CardBackground = CardBackgroundMode.Plain;
             s.PanelOrder = new List<PanelId>
             {
-                PanelId.Music, PanelId.Web, PanelId.Notifications, PanelId.Chat, PanelId.Shelf,
+                PanelId.Music, PanelId.Web, PanelId.Notifications, PanelId.Shelf,
                 PanelId.Clipboard, PanelId.Widgets, PanelId.Controls, PanelId.Launcher, PanelId.Calls
             };
 
@@ -3848,7 +3915,7 @@ int wantedInterval = needsHighHz
             {
                 Category = ClipboardCategory.Files,
                 Preview = "Invoice",
-                SourceInfo = "OpenPixel demo",
+                SourceInfo = "NovaDock demo",
                 TimestampMs = hudNow - 12000,
                 FilePaths = new List<string> { "October.pdf" }
             });
@@ -3917,7 +3984,7 @@ int wantedInterval = needsHighHz
 
             var panels = new[]
             {
-                PanelId.Music, PanelId.Web, PanelId.Notifications, PanelId.Chat, PanelId.Shelf,
+                PanelId.Music, PanelId.Web, PanelId.Notifications, PanelId.Shelf,
                 PanelId.Clipboard, PanelId.Widgets, PanelId.Controls, PanelId.Launcher, PanelId.Calls
             };
             int failed = 0;
@@ -4404,6 +4471,29 @@ IslandTabsRenderer.ComputeCurrentIslandGeometry(state, 520, out float dl, out fl
                     Console.WriteLine(json.ToString());
                     return 0;
                 }
+                if (args[i] == "--nova-cmd" && i + 1 < args.Length)
+                {
+                    string cmdArg = args[i + 1];
+                    var st = GlobalAppState.Instance;
+                    ConfigManager.Load(st);
+                    int port = st.Settings.LoopbackApiPort > 0 ? st.Settings.LoopbackApiPort : 47823;
+                    try
+                    {
+                        using var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(1500) };
+                        string payload = cmdArg.TrimStart().StartsWith("{", StringComparison.Ordinal)
+                            ? cmdArg
+                            : System.Text.Json.JsonSerializer.Serialize(new { action = cmdArg });
+                        using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+                        using var resp = http.PostAsync($"http://127.0.0.1:{port}/nova/command", content).GetAwaiter().GetResult();
+                        Console.WriteLine(resp.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                        return 0;
+                    }
+                    catch
+                    {
+                        Console.WriteLine(NovaControlBridge.ExecuteJsonOrAction(st, cmdArg));
+                        return 0;
+                    }
+                }
                 if (args[i] == "--notify" && i + 1 < args.Length)
                 {
                     string extraText = (i + 2 < args.Length && !args[i + 2].StartsWith("--")) ? args[i + 2] : "";
@@ -4528,7 +4618,7 @@ IslandTabsRenderer.ComputeCurrentIslandGeometry(state, 520, out float dl, out fl
             s.ShowSongTitleInClosedPill = false;
             s.PanelOrder = new List<PanelId>
             {
-                PanelId.Music, PanelId.Web, PanelId.Notifications, PanelId.Chat, PanelId.Shelf,
+                PanelId.Music, PanelId.Web, PanelId.Notifications, PanelId.Shelf,
                 PanelId.Clipboard, PanelId.Widgets, PanelId.Controls, PanelId.Launcher, PanelId.Calls
             };
             state.Media.HasSession = true;
@@ -4563,7 +4653,7 @@ IslandTabsRenderer.ComputeCurrentIslandGeometry(state, 520, out float dl, out fl
 
             var panels = new[]
             {
-                PanelId.Web, PanelId.Notifications, PanelId.Music, PanelId.Chat, PanelId.Shelf,
+                PanelId.Web, PanelId.Notifications, PanelId.Music, PanelId.Shelf,
                 PanelId.Clipboard, PanelId.Widgets, PanelId.Controls, PanelId.Widgets, PanelId.Calls
             };
             double worst = 0, sum = 0, worstCapture = 0;
@@ -5169,7 +5259,7 @@ IslandTabsRenderer.ComputeCurrentIslandGeometry(state, 520, out float dl, out fl
         // Brands, units, formats and short codes are not English words to translate.
         private static readonly HashSet<string> BrandOrData = new(StringComparer.OrdinalIgnoreCase)
         {
-            "OpenPixel", "GitHub", "Discord", "Freebuff", "Free Buff", "Opera", "Chrome", "Slack",
+            "NovaDock", "GitHub", "Discord", "Freebuff", "Free Buff", "Opera", "Chrome", "Slack",
             "PowerShell", "CMD", "WebView2", "Spotify", "YouTube", "Antigravity", "gemini", "RAM",
             "CPU", "GPU", "PNG", "JPG", "WebP", "BMP", "GIF", "PDF", "URL", "Wi-Fi", "Bluetooth",
             "PC", "AI", "ID", "OK", "min", "GB", "MB", "TB", "KB", "ms", "px", "Hz", "FPS",

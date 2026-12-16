@@ -9,6 +9,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using OpenPixel.Core;
+using OpenPixel.Services;
 
 namespace OpenPixel.UI
 {
@@ -30,6 +31,8 @@ namespace OpenPixel.UI
         private string _pendingUrl = "";
         private bool _ready;
         private bool _fallbackShown;
+        private int _blockedCount;
+        private Button _adBlockBtn;
 
         [DllImport("gdi32.dll")]
         private static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);
@@ -40,7 +43,7 @@ namespace OpenPixel.UI
         public WebViewWindow(GlobalAppState state)
         {
             _state = state;
-            Text = "OpenPixel Web";
+            Text = "NovaDock Web";
             FormBorderStyle = FormBorderStyle.None;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
@@ -77,6 +80,11 @@ namespace OpenPixel.UI
             rightButtons.Controls.Add(MakeBarButton("\u21BB", "Reload", Reload));
             rightButtons.Controls.Add(MakeBarButton("\u2197", "Open in browser", OpenInBrowser));
             rightButtons.Controls.Add(MakeBarButton("\u29C9", "Copy link", CopyUrl));
+            _adBlockBtn = MakeBarButton("\u26E8", "Ad blocker (On)", ToggleAdBlocker);
+            _adBlockBtn.Width = 44;
+            _adBlockBtn.Font = new Font("Segoe UI", 8.25f);
+            UpdateAdBlockBadge();
+            rightButtons.Controls.Add(_adBlockBtn);
 
             _urlPill.Dock = DockStyle.Fill;
             _urlPill.BackColor = Color.Transparent;
@@ -230,7 +238,7 @@ namespace OpenPixel.UI
         private async Task InitAsync()
         {
             string dataFolder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenPixel", "WebView2");
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaDock", "WebView2");
             try
             {
                 Directory.CreateDirectory(dataFolder);
@@ -251,6 +259,10 @@ namespace OpenPixel.UI
                     string title = core.DocumentTitle;
                     if (!string.IsNullOrWhiteSpace(title)) Text = title;
                 };
+                core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+                core.WebResourceRequested += OnWebResourceRequested;
+                try { await core.AddScriptToExecuteOnDocumentCreatedAsync(WebAdBlocker.CosmeticScript); } catch { }
+                core.NavigationStarting += (_, _) => { _blockedCount = 0; UpdateAdBlockBadge(); };
                 core.NavigationCompleted += (_, _) => _urlBox.Text = core.Source;
 
                 _ready = true;
@@ -263,6 +275,45 @@ namespace OpenPixel.UI
                 _urlBox.Text = "WebView2 runtime missing";
                 OpenInBrowser();
             }
+        }
+
+
+        private void OnWebResourceRequested(object sender, CoreWebView2WebResourceRequestedEventArgs args)
+        {
+            if (!_state.Settings.WebAdBlockerEnabled) return;
+            if (WebAdBlocker.IsBlocked(args.Request.Uri))
+            {
+                try
+                {
+                    args.Response = _view.CoreWebView2.Environment.CreateWebResourceResponse(
+                        Stream.Null, 204, "No Content", "Content-Type: text/plain");
+                    System.Threading.Interlocked.Increment(ref _blockedCount);
+                    if (IsHandleCreated && !IsDisposed)
+                    {
+                        BeginInvoke(new Action(UpdateAdBlockBadge));
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private void ToggleAdBlocker()
+        {
+            _state.Settings.WebAdBlockerEnabled = !_state.Settings.WebAdBlockerEnabled;
+            ConfigManager.Save(_state.Settings);
+            _blockedCount = 0;
+            UpdateAdBlockBadge();
+            Reload();
+        }
+
+        private void UpdateAdBlockBadge()
+        {
+            if (_adBlockBtn == null || _adBlockBtn.IsDisposed) return;
+            bool on = _state.Settings.WebAdBlockerEnabled;
+            _adBlockBtn.Text = on ? $"\u26E8 {_blockedCount}" : "\u26E8 Off";
+            _adBlockBtn.ForeColor = on
+                ? Color.FromArgb(255, 78, 224, 138)
+                : Color.FromArgb(180, 180, 188, 196);
         }
 
         private void CopyUrl()

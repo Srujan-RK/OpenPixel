@@ -1271,25 +1271,7 @@ namespace OpenPixel.UI
                 }
             }
 
-            // 3. Active Screen Recording Pill (`pill-rec`) or OBS Studio REC Pill
-            if (state.IsRecordingScreen || (s.ShowObsRecPill && state.ObsRecordingActive))
-            {
-                long startMs = state.IsRecordingScreen ? state.RecordingStartMs : state.ObsRecordingStartMs;
-                double elapsed = (ConfigManager.GetTickMs() - startMs) / 1000.0;
-                r.FillCircle(left + 18, cy, 5.0f, Color.FromArgb(255, 255, 59, 48));
-                string label = (state.IsRecordingScreen ? "REC " : "OBS REC ") + FormatTimeSec(elapsed);
-                r.DrawTextStr(label, new RectangleF(left + 28, top, width - 92, height), 12.0f, true, theme.TextPrimary, mono: true);
-                var stopBtn = new RectangleF(left + width - 58, top + 6, 48, height - 12);
-                r.FillRoundedRect(stopBtn, 11, Color.FromArgb(230, 255, 59, 48));
-                r.DrawTextStr("Stop", stopBtn, 11.0f, true, Color.White, hAlign: StringAlignment.Center);
-                r.AddHitRegion("rec-stop", stopBtn, () =>
-                {
-                    if (state.IsRecordingScreen) WindowsSystemHooks.StopScreenRecording(state);
-                    state.ObsRecordingActive = false;
-                    state.RecSpring.SetTarget(0.0f, state.Settings.ReduceMotion);
-                });
-                return;
-            }
+            // Stream Chat & Recording Pills removed for NovaDock.
 
             // 4. Live Volume-Reactive Mic Pill (opt-in via ShowVoiceWaveBar, never hijacks on ambient noise,
             //    auto-clears after 30s, and includes a 1-click Dismiss X button so it never gets in the way).
@@ -1642,7 +1624,7 @@ namespace OpenPixel.UI
                     using (var dotBrush = new SolidBrush(theme.Accent))
                         r.G.FillRectangle(dotBrush, cx - 1.32f, tabY + 6.0f + 3.84f, 2.64f, 2.64f);
                 }
-                if (pid == PanelId.Chat && state.Settings.StreamChatEnabled)
+                if (false && pid == PanelId.Chat)
                 {
                     r.FillCircle(cx + 5.5f, tabY - 5.0f, 2.6f, Color.FromArgb(255, 255, 59, 48));
                 }
@@ -2477,55 +2459,7 @@ namespace OpenPixel.UI
                     break;
                 }
 
-                case PanelId.Chat:
-                {
-                    // Horizontally centered status box filling bodyW cleanly + properly padded Start/Stop pill
-                    var box = new RectangleF(bodyLeft, bodyTop + 2.0f, bodyW, 74.0f);
-                    r.FillRoundedRect(box, 16.0f, Color.FromArgb(22, 255, 255, 255));
-                    string chatLabel = s.StreamChatEnabled ? "Chat overlay is live." : "Chat overlay is stopped.";
-                    float boxMidY = box.Y + box.Height * 0.5f;
-                    float labelEstW = chatLabel.Length * 7.8f;
-                    float groupW = 16.0f + 10.0f + labelEstW;
-                    float groupX = box.X + Math.Max(14.0f, (box.Width - groupW) * 0.5f);
-                    Color ringCol = s.StreamChatEnabled ? Color.FromArgb(255, 48, 209, 88) : Color.FromArgb(155, 255, 255, 255);
-                    if (s.StreamChatEnabled)
-                        r.FillCircle(groupX + 8.0f, boxMidY, 4.5f, ringCol);
-                    using (var ring = new Pen(ringCol, 2.0f))
-                        r.G.DrawEllipse(ring, groupX, boxMidY - 8.0f, 16.0f, 16.0f);
-                    r.DrawTextStr(chatLabel,
-                        new RectangleF(groupX + 26.0f, boxMidY - 12.0f, Math.Max(120.0f, box.Right - (groupX + 34.0f)), 24.0f), 14.0f, false, theme.TextPrimary);
-
-                    var startBtn = new RectangleF(bodyLeft, box.Bottom + 12.0f, 108.0f, 32.0f);
-                    float stHov = EaseHover(state, "chat-start", r.IsHovered(startBtn, state.PointerDipX, state.PointerDipY));
-                    r.FillRoundedRect(startBtn, 16.0f, Color.FromArgb(255, (int)(239 + 16 * stHov), (int)(237 + 18 * stHov), (int)(232 + 22 * stHov)));
-                    using (var playBrush = new SolidBrush(Color.FromArgb(255, 12, 12, 14)))
-                    {
-                        if (s.StreamChatEnabled)
-                        {
-                            r.G.FillRectangle(playBrush, startBtn.X + 18.0f, startBtn.Y + 11.0f, 10.0f, 10.0f);
-                        }
-                        else
-                        {
-                            r.G.FillPolygon(playBrush, new[]
-                            {
-                                new PointF(startBtn.X + 19.0f, startBtn.Y + 10.0f),
-                                new PointF(startBtn.X + 29.0f, startBtn.Y + 16.0f),
-                                new PointF(startBtn.X + 19.0f, startBtn.Y + 22.0f)
-                            });
-                        }
-                    }
-                    r.DrawTextStr(s.StreamChatEnabled ? "Stop" : "Start",
-                        new RectangleF(startBtn.X + 34.0f, startBtn.Y, startBtn.Width - 40.0f, startBtn.Height), 13.0f, true, Color.FromArgb(255, 12, 12, 14));
-                    r.AddHitRegion("chat-toggle", startBtn, () =>
-                    {
-                        s.StreamChatEnabled = !s.StreamChatEnabled;
-                        state.ChatDrawerVisible = s.StreamChatEnabled;
-                        AuxiliaryWindows.UpdateDrawers(state);
-                        ConfigManager.SaveAtomic(state);
-                    });
-                    break;
-                }
-
+                case PanelId.Chat: break;
                 case PanelId.Shelf:
                 {
                     // Header: "Shelf · N files", "Copy", white pill "Send to phone", and "Clear"

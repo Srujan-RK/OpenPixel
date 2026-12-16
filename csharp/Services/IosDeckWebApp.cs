@@ -12,14 +12,14 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
-using OpenPixel.Core;
-using OpenPixel.Rendering;
+using NovaDock.Core;
+using NovaDock.Rendering;
 
-namespace OpenPixel.Services
+namespace NovaDock.Services
 {
     /// <summary>
-    /// Exact 1:1 iOS / iPadOS Liquid Glass Web App (PWA) replica of OpenPixel Deck (Android),
-    /// served directly by OpenPixel PC over local Wi-Fi at /ios.
+    /// Exact 1:1 iOS / iPadOS Liquid Glass Web App (PWA) replica of NovaDeck (Android),
+    /// served directly by NovaDock PC over local Wi-Fi at /ios.
     /// Reuses LocalNetworkServers PC action, thumbnail, icon, audio, and telemetry helpers directly.
     /// </summary>
     public static class IosDeckWebApp
@@ -102,8 +102,8 @@ namespace OpenPixel.Services
                 string startUrl = string.IsNullOrEmpty(tokQ) ? "/ios" : $"/ios?tok={Uri.EscapeDataString(tokQ)}";
                 string manifest = JsonSerializer.Serialize(new
                 {
-                    name = "OpenPixel Deck",
-                    short_name = "OpenPixel",
+                    name = "NovaDeck",
+                    short_name = "NovaDock",
                     start_url = startUrl,
                     display = "standalone",
                     background_color = "#090A0D",
@@ -669,10 +669,10 @@ namespace OpenPixel.Services
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="OpenPixel">
+<meta name="apple-mobile-web-app-title" content="NovaDock">
 <link rel="manifest" id="manifestLink" href="/ios/manifest.json">
 <link rel="apple-touch-icon" href="/ios/icon.svg">
-<title>OpenPixel Deck</title>
+<title>NovaDeck</title>
 <style>
   :root {
     --accent: #2BE4EA;
@@ -1350,7 +1350,7 @@ namespace OpenPixel.Services
     <div class="tab-pane" id="tab-2">
       <div class="glass-card">
         <div class="apps-hdr">
-          <div class="apps-hdr-title">Stream Deck</div>
+          <div class="apps-hdr-title">App Deck</div>
           <div class="pill-mini pressable" id="btnLandscape" onclick="toggleDeckFullscreen()"></div>
         </div>
         <div class="deck-split">
@@ -1457,7 +1457,7 @@ namespace OpenPixel.Services
         </div>
       </div>
 
-      <div class="ver-footer">OpenPixel Deck &middot; iOS Beta</div>
+      <div class="ver-footer">NovaDeck &middot; iOS Beta</div>
     </div>
   </div>
 
@@ -1473,7 +1473,7 @@ namespace OpenPixel.Services
 <div class="pin-overlay" id="pinOverlay">
   <div class="glass-card" style="width:100%;max-width:340px;text-align:center;padding:24px 18px">
     <div style="font-size:18px;font-weight:600;margin-bottom:6px">Pair with Windows PC</div>
-    <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">Enter the 6-digit code shown in OpenPixel's Phone tab</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px">Enter the 6-digit code shown in NovaDock's Phone tab</div>
     <input id="pinInput" type="tel" maxlength="6" placeholder="000000" style="width:180px;text-align:center;font-size:26px;letter-spacing:6px;padding:10px;border-radius:14px;border:1px solid var(--card-rim);background:rgba(0,0,0,0.35);color:#fff;margin-bottom:12px">
     <button class="btn-primary-full pressable" style="margin-top:0" onclick="submitPin()">Connect</button>
     <div id="pinErr" style="color:var(--danger-ink);font-size:12px;margin-top:8px"></div>
@@ -2040,7 +2040,7 @@ function refreshPadPrefUi() {
 }
 refreshPadPrefUi();
 
-/* APPS TAB: Stream Deck */
+/* APPS TAB: App Deck */
 const DECK_PALETTE = ['#2BB4EA','#7A5CF5','#30D158','#FF9500','#FF4562','#0A84FF'];
 const DECK_GLYPHS = ['gamepad','grid','film','music','present','monitor'];
 function toggleDeckFullscreen() {
@@ -2097,7 +2097,7 @@ async function submitPinApp() {
   if (!pth) return;
   closeModal();
   const r = await act('add_app', lbl, pth);
-  toast(r?.ok ? 'Pinned to Stream Deck' : (r?.error || 'Slots full'));
+  toast(r?.ok ? 'Pinned to App Deck' : (r?.error || 'Slots full'));
 }
 
 /* MODES TAB: Game | Present | Movie | Work */
@@ -2360,7 +2360,7 @@ function wakePcInfo() {
   openModal(`
     <div style="font-size:17px;font-weight:600;margin-bottom:8px">Wake-on-LAN Ready</div>
     <div style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:14px">
-      OpenPixel PC stays reachable over Wi-Fi when you use <strong>Sleep</strong> (lid-close standby). For cold boot, your PC's Magic Packet details are:<br><br>
+      NovaDock PC stays reachable over Wi-Fi when you use <strong>Sleep</strong> (lid-close standby). For cold boot, your PC's Magic Packet details are:<br><br>
       <strong>MAC:</strong> <code>${esc(mac)}</code><br>
       <strong>Local IP:</strong> <code>${esc(ip)}</code>
     </div>
@@ -2654,7 +2654,7 @@ setInterval(pollState, 1000);
 <meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'>
 <meta name='apple-mobile-web-app-capable' content='yes'>
 <meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'>
-<title>OpenPixel Second Monitor</title>
+<title>NovaDock Second Monitor</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;background:#050608;color:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;overflow:hidden;user-select:none}

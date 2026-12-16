@@ -486,6 +486,36 @@ namespace OpenPixel.Services
                 return Uri.UnescapeDataString(q.Substring(idx, end - idx).Replace('+', ' '));
             }
 
+            if (q.Contains("/nova/capabilities", StringComparison.OrdinalIgnoreCase))
+            {
+                outJson = NovaControlBridge.GetCapabilitiesJson();
+                return true;
+            }
+
+            if (q.Contains("/nova/state", StringComparison.OrdinalIgnoreCase))
+            {
+                outJson = NovaControlBridge.GetStateJson(state);
+                return true;
+            }
+
+            if (q.Contains("/nova/command", StringComparison.OrdinalIgnoreCase))
+            {
+                int bodySep = q.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+                int sepLen = 4;
+                if (bodySep < 0) { bodySep = q.IndexOf("\n\n", StringComparison.Ordinal); sepLen = 2; }
+                string body = bodySep >= 0 ? q.Substring(bodySep + sepLen).Trim() : "";
+                if (body.StartsWith("{", StringComparison.Ordinal))
+                {
+                    outJson = NovaControlBridge.ExecuteJsonOrAction(state, body);
+                    return true;
+                }
+
+                var req = ParseHttpRequest(q);
+                string action = req.Params.TryGetValue("action", out string act) ? act : "";
+                outJson = NovaControlBridge.ExecuteAction(state, action, req.Params);
+                return true;
+            }
+
             if (q.Contains("/convert", StringComparison.OrdinalIgnoreCase))
             {
                 string path = Extract("path");
@@ -566,7 +596,7 @@ namespace OpenPixel.Services
                 return true;
             }
 
-            outJson = $"{{\"app\":\"OpenPixel\",\"version\":\"{AutoUpdater.CurrentVersion}\",\"loopback\":true}}";
+            outJson = $"{{\"app\":\"NovaDock\",\"version\":\"{AutoUpdater.CurrentVersion}\",\"loopback\":true}}";
             return true;
         }
 
@@ -1659,6 +1689,7 @@ namespace OpenPixel.Services
             // listeners on it. The TLS thread (or this warm-up) mints it once.
             new Thread(() => EnsurePcTlsCertificate(state)) { IsBackground = true }.Start();
             GenerateTwoMinutePairingCode(state);
+            if (state.Settings.NovaBridgeEnabled) NovaControlBridge.Start(state);
 
             _networkAddressChangedHandler = (_, _) =>
             {
@@ -1787,6 +1818,7 @@ namespace OpenPixel.Services
                 FlushRevokedDevicesIfCleared(_activeState);
                 _activeState = null;
             }
+            NovaControlBridge.Stop();
             try { _loopbackListener?.Stop(); } catch { }
             _loopbackListener = null;
             try { _deckHttpListener?.Stop(); } catch { }
@@ -2168,7 +2200,8 @@ namespace OpenPixel.Services
         private static extern IntPtr SendMessageW(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
         [DllImport("kernel32.dll")]
-        private static extern uint SetThreadExecutionState(uint esFlags);
+        private static extern uint SetThreadExecutionState(uint esFlags);
+
 
     internal static string EncodeAlbumArtJpegBase64(Image img)
     {

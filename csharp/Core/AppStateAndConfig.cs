@@ -120,13 +120,13 @@ namespace OpenPixel.Core
         // 4. Panels (everything up to and including Mic/Calls enabled by default; modules after Mic disabled by default; Files removed from notch)
         public static readonly PanelId[] DefaultPanelOrder =
         {
-            PanelId.Music, PanelId.Web, PanelId.Notifications, PanelId.Chat,
+            PanelId.Music, PanelId.Web, PanelId.Notifications,
             PanelId.Shelf, PanelId.Clipboard, PanelId.Widgets, PanelId.Controls,
             PanelId.Launcher, PanelId.PhoneDeck, PanelId.Calls, PanelId.Memory
         };
         public static readonly PanelId[] AllConfigurablePanels =
         {
-            PanelId.Music, PanelId.Web, PanelId.Notifications, PanelId.Chat,
+            PanelId.Music, PanelId.Web, PanelId.Notifications,
             PanelId.Shelf, PanelId.Clipboard, PanelId.Widgets, PanelId.Controls,
             PanelId.Launcher, PanelId.PhoneDeck, PanelId.Calls, PanelId.Memory,
             PanelId.Terminal, PanelId.GitHub, PanelId.AiChat, PanelId.AiUsage,
@@ -187,8 +187,8 @@ namespace OpenPixel.Core
         public string TwitchChannel { get; set; } = "";
         public string YoutubeLiveId { get; set; } = "";
         public bool StreamChatEnabled { get; set; } = false;
-        public bool ShowIslandChatPopups { get; set; } = true;
-        public bool ShowObsRecPill { get; set; } = true;
+        public bool ShowIslandChatPopups { get; set; } = false;
+        public bool ShowObsRecPill { get; set; } = false;
 
         // 8. Gaming (DISABLEABLE GAME OVERLAY: Master Toggle + Off/SlimStrip/Normal)
         public bool GameOverlayMasterEnabled { get; set; } = true;
@@ -236,6 +236,9 @@ namespace OpenPixel.Core
         public List<StockTarget> StockTargets { get; set; } = new();
         public bool KeepCapturesOffShelf { get; set; } = false;
         public bool LoopbackApiEnabled { get; set; } = true;
+        public bool WebAdBlockerEnabled { get; set; } = true;
+        public bool AntigravityOnlyAgentMonitor { get; set; } = true;
+        public bool NovaBridgeEnabled { get; set; } = true;
         public int LoopbackApiPort { get; set; } = 47823;
         public List<LauncherSlotConfig> LauncherSlots { get; set; } = new();
         public List<string> CustomCodingAgents { get; set; } = new();
@@ -656,6 +659,8 @@ namespace OpenPixel.Core
         public bool FocusModeEnabled = false;
         public int PowerModeIndex = 1;
         public string LastPickedColorHex = "";
+        public bool NovaConnected = false;
+        public string NovaStatusText = "Idle";
 
         // Collections (Zero Fake Items)
         public readonly List<PinnedWebSite> PinnedSites = new();

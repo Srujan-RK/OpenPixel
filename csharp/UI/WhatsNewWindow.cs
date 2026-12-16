@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using OpenPixel.Core;
-using OpenPixel.Rendering;
-using OpenPixel.Services;
+using NovaDock.Core;
+using NovaDock.Rendering;
+using NovaDock.Services;
 
-namespace OpenPixel.UI
+namespace NovaDock.UI
 {
     /// <summary>
-    /// Theme-matched "What's New" window shown automatically whenever OpenPixel updates
+    /// Theme-matched "What's New" window shown automatically whenever NovaDock updates
     /// to a new version. Displays the version badge at the top and the latest release notes.
     /// </summary>
     public sealed class WhatsNewWindow : Form
@@ -72,7 +72,7 @@ namespace OpenPixel.UI
             ShowInTaskbar = true;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            Text = $"What's New in OpenPixel v{_version}";
+            Text = $"What's New in NovaDock v{_version}";
             Icon = BrandLogo.WindowIcon();
             KeyPreview = true;
 
@@ -123,7 +123,7 @@ namespace OpenPixel.UI
             }
             if (_items.Count == 0)
             {
-                _items.Add(("Updated", $"OpenPixel v{_version} is installed and ready."));
+                _items.Add(("Updated", $"NovaDock v{_version} is installed and ready."));
             }
         }
 
@@ -293,7 +293,7 @@ namespace OpenPixel.UI
             _renderer.DrawTextStr("Got it", okBtn, 11.4f, true, ThemeSpec.AdaptiveInkForBackground(theme.Accent), hAlign: StringAlignment.Center);
             _renderer.AddHitRegion("wn-ok", okBtn, () => Close());
 
-            _renderer.DrawTextStr("Updated automatically · OpenPixel", new RectangleF(24, Height - 52, Width - 170, 22),
+            _renderer.DrawTextStr("Updated automatically · NovaDock", new RectangleF(24, Height - 52, Width - 170, 22),
                 9.8f, false, theme.TextMuted);
 
             _renderer.EndLayeredFrame(Handle, Location, 255);

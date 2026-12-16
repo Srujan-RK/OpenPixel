@@ -2745,13 +2745,18 @@ namespace OpenPixel.Services
             // Real turn-completion tracking for Antigravity, Claude Code, Codex, and Gemini CLI via live JSONL logs.
             // Strictly inspects the actual final JSONL step so it NEVER fires while the AI is still thinking/calling tools,
             // NEVER fires when simply opening a chat, and fires ONCE per finished reply (never repeats).
-            (string Label, string Root, string Pattern)[] sources =
-            {
-                ("Antigravity", Path.Combine(userProf, ".gemini", "antigravity", "brain"), "transcript.jsonl"),
-                ("Claude Code", Path.Combine(userProf, ".claude", "projects"), "*.jsonl"),
-                ("Codex", Path.Combine(userProf, ".codex", "sessions"), "*.jsonl"),
-                ("Gemini CLI", Path.Combine(userProf, ".gemini", "tmp"), "*.jsonl")
-            };
+            (string Label, string Root, string Pattern)[] sources = state.Settings.AntigravityOnlyAgentMonitor
+                ? new[]
+                {
+                    ("Antigravity", Path.Combine(userProf, ".gemini", "antigravity", "brain"), "transcript.jsonl")
+                }
+                : new[]
+                {
+                    ("Antigravity", Path.Combine(userProf, ".gemini", "antigravity", "brain"), "transcript.jsonl"),
+                    ("Claude Code", Path.Combine(userProf, ".claude", "projects"), "*.jsonl"),
+                    ("Codex", Path.Combine(userProf, ".codex", "sessions"), "*.jsonl"),
+                    ("Gemini CLI", Path.Combine(userProf, ".gemini", "tmp"), "*.jsonl")
+                };
 
             foreach (var (label, root, pattern) in sources)
             {
@@ -2959,16 +2964,21 @@ namespace OpenPixel.Services
                     }
                 }
 
-                var agentProcs = new List<(string procName, string label)>
-                {
-                    ("freebuff", "Free Buff"),
-                    ("free-buff", "Free Buff"),
-                    ("buff", "Free Buff"),
-                    ("claude", "Claude Code"),
-                    ("codex", "Codex"),
-                    ("antigravity", "Antigravity"),
-                    ("hermes", "Hermes")
-                };
+                var agentProcs = state.Settings.AntigravityOnlyAgentMonitor
+                    ? new List<(string procName, string label)>
+                    {
+                        ("antigravity", "Antigravity")
+                    }
+                    : new List<(string procName, string label)>
+                    {
+                        ("freebuff", "Free Buff"),
+                        ("free-buff", "Free Buff"),
+                        ("buff", "Free Buff"),
+                        ("claude", "Claude Code"),
+                        ("codex", "Codex"),
+                        ("antigravity", "Antigravity"),
+                        ("hermes", "Hermes")
+                    };
 
                 lock (state.SyncRoot)
                 {

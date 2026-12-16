@@ -10,6 +10,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>OpenPixel</AssemblyName>
     <RootNamespace>OpenPixel</RootNamespace>
+    <Product>NovaDock</Product>
+    <AssemblyTitle>NovaDock</AssemblyTitle>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
